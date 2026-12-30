@@ -2,6 +2,8 @@
 
 Um sequenciador musical no navegador em que cada nota acende um trecho de aurora boreal, em tempo real.
 
+**[Abrir o Boreal](https://laraemi.github.io/boreal/)**
+
 ![Tela do Boreal: a aurora no céu e, embaixo, a grade de notas na neve](docs/boreal.jpg)
 
 ## O que dá para fazer
@@ -67,9 +69,9 @@ server.mjs        servidor local de desenvolvimento
 
 Os detalhes de funcionamento estão em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
-## Publicar no GitHub Pages
+## Publicação
 
-Em **Settings > Pages**, escolha **Deploy from a branch**, a branch `main` e a pasta `/ (root)`.
+O site fica no GitHub Pages e é atualizado a cada envio para a branch `main`.
 
 ## Licença
 
