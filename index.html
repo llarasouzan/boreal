@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boreal: música que acende o céu</title>
+  <meta name="description" content="Sequenciador musical no navegador em que cada nota acende uma faixa de aurora boreal em tempo real.">
+  <meta name="theme-color" content="#0c1a3a">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/boreal.css" rel="stylesheet">
+</head>
+<body>
+  <a class="visually-hidden-focusable skip-link" href="#instrumento">Ir para o instrumento</a>
+
+  <header class="sky" id="sky">
+    <canvas id="aurora" aria-hidden="true"></canvas>
+
+    <nav class="navbar sky-nav" aria-label="Principal">
+      <div class="container-xl">
+        <span class="navbar-brand">Boreal</span>
+        <div class="d-flex gap-1">
+          <button class="btn btn-sky" id="btnShare" type="button" aria-label="Copiar link da música" data-bs-toggle="tooltip" data-bs-title="Copiar link da música"><i class="bi bi-link-45deg" aria-hidden="true"></i></button>
+          <button class="btn btn-sky" id="btnExport" type="button" aria-label="Baixar em WAV" data-bs-toggle="tooltip" data-bs-title="Baixar em WAV"><i class="bi bi-download" aria-hidden="true"></i></button>
+          <button class="btn btn-sky" id="btnImmersive" type="button" aria-pressed="false" aria-label="Ver só o céu" data-bs-toggle="tooltip" data-bs-title="Ver só o céu (F)"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i></button>
+          <button class="btn btn-sky" type="button" data-bs-toggle="modal" data-bs-target="#helpModal" aria-label="Ajuda e atalhos"><i class="bi bi-question-lg" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container-xl sky-copy">
+      <h1>Toque o céu.</h1>
+      <p>Cada nota acende um trecho da aurora. Desenhe na neve ou arraste o dedo pelo céu.</p>
+    </div>
+  </header>
+
+  <main id="instrumento" tabindex="-1">
+    <section class="container-xl console" aria-label="Sequenciador">
+      <div class="transport">
+        <button class="btn btn-play" id="btnPlay" type="button" aria-pressed="false">
+          <i class="bi bi-play-fill" aria-hidden="true"></i><span>Tocar</span>
+        </button>
+
+        <div class="tempo">
+          <label for="bpm">Andamento</label>
+          <input type="range" class="form-range" id="bpm" min="50" max="160" step="1">
+          <output id="bpmOut" for="bpm"></output>
+        </div>
+
+        <div class="transport-actions">
+          <div class="dropdown">
+            <button class="btn btn-snow dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Noites</button>
+            <ul class="dropdown-menu" id="presetMenu"></ul>
+          </div>
+          <button class="btn btn-snow" id="btnImprovise" type="button"><i class="bi bi-shuffle" aria-hidden="true"></i> Improvisar</button>
+          <button class="btn btn-snow" type="button" data-bs-toggle="offcanvas" data-bs-target="#mixer" aria-controls="mixer"><i class="bi bi-sliders" aria-hidden="true"></i> Ajustes</button>
+        </div>
+      </div>
+
+      <div class="layers" id="layers" role="tablist" aria-label="Camadas"></div>
+
+      <div id="gridPanel" role="tabpanel" aria-labelledby="">
+        <div class="btn-group pager" role="group" aria-label="Parte do compasso">
+          <button type="button" class="btn btn-snow active" data-page="0" aria-pressed="true">Passos 1 a 8</button>
+          <button type="button" class="btn btn-snow" data-page="1" aria-pressed="false">Passos 9 a 16</button>
+        </div>
+        <div class="pads" id="grid" role="group" data-page="0"></div>
+        <div class="grid-foot">
+          <span id="gridHint">Clique ou arraste para desenhar.</span>
+          <div>
+            <button class="btn btn-link" id="btnUndo" type="button" disabled>Desfazer</button>
+            <button class="btn btn-link" id="btnClear" type="button">Limpar camada</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="spectrum-section" aria-labelledby="specTitle">
+      <div class="container-xl">
+        <div class="row gy-4">
+          <div class="col-lg-5">
+            <h2 id="specTitle">As cores são de verdade</h2>
+            <p>Uma aurora brilha quando partículas do Sol batem no ar, lá no alto. Cada gás responde com cores próprias. No Boreal, cada camada da música usa uma delas.</p>
+          </div>
+          <div class="col-lg-7">
+            <div class="spectrum" id="spectrum" role="img" aria-label="Espectro visível com as quatro emissões da aurora: 427,8, 557,7, 630,0 e cerca de 670 nanômetros"></div>
+            <dl class="emissions" id="emissions"></dl>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container-xl">
+    <p>Boreal roda inteiro no seu navegador. Sua música fica salva só neste dispositivo.</p>
+  </footer>
+
+  <div class="offcanvas offcanvas-end" tabindex="-1" id="mixer" aria-labelledby="mixerTitle">
+    <div class="offcanvas-header">
+      <h2 class="offcanvas-title" id="mixerTitle">Ajustes</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fechar"></button>
+    </div>
+    <div class="offcanvas-body">
+      <div class="row g-3 mb-4">
+        <div class="col-4">
+          <label class="form-label" for="root">Tom</label>
+          <select class="form-select" id="root"></select>
+        </div>
+        <div class="col-8">
+          <label class="form-label" for="scale">Escala</label>
+          <select class="form-select" id="scale"></select>
+        </div>
+      </div>
+      <h3>Volume</h3>
+      <div id="volumes"></div>
+      <h3 class="mt-4">Clima</h3>
+      <label class="form-label d-flex justify-content-between" for="space"><span>Eco do vale</span><output id="spaceOut"></output></label>
+      <input type="range" class="form-range" id="space" min="0" max="100">
+      <label class="form-label d-flex justify-content-between" for="swing"><span>Balanço</span><output id="swingOut"></output></label>
+      <input type="range" class="form-range" id="swing" min="0" max="60">
+      <div class="form-check form-switch mt-3">
+        <input class="form-check-input" type="checkbox" role="switch" id="drift">
+        <label class="form-check-label" for="drift">Deriva<small>A música muda sozinha, uma nota a cada compasso.</small></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="helpModal" tabindex="-1" aria-labelledby="helpTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title" id="helpTitle">Como tocar</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <p>As colunas são o tempo, as linhas são as notas: quanto mais alta a linha, mais aguda a nota. O compasso se repete enquanto toca.</p>
+          <p>No céu, arraste para improvisar por cima. As notas sempre combinam com a escala escolhida.</p>
+          <table class="table">
+            <caption class="visually-hidden">Atalhos de teclado</caption>
+            <tbody>
+              <tr><th scope="row"><kbd>Espaço</kbd></th><td>Tocar ou pausar</td></tr>
+              <tr><th scope="row"><kbd>1</kbd> a <kbd>4</kbd></th><td>Trocar de camada</td></tr>
+              <tr><th scope="row"><kbd>I</kbd></th><td>Improvisar</td></tr>
+              <tr><th scope="row"><kbd>F</kbd></th><td>Ver só o céu</td></tr>
+              <tr><th scope="row"><kbd>Ctrl</kbd> <kbd>Z</kbd></th><td>Desfazer</td></tr>
+              <tr><th scope="row">Setas e <kbd>Enter</kbd></th><td>Andar pela grade e marcar</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3">
+    <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"><div class="toast-body"></div></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+          integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
